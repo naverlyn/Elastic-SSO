@@ -1,0 +1,10 @@
+# add this into the bottom of your kibana configuration
+
+# OpenID Connect
+xpack.security.authc.providers:
+  oidc.kibana:
+    order: 0 # recheck from elasticsearch cluster where are the orders into keycloak realm.
+    realm: "kibana" # realm name form your keycloak.
+    description: "Log in with Keycloak"
+  basic.basic1: # login with elastic credential.
+    order: 1
