@@ -6,15 +6,15 @@ xpack.security.authc.token.enabled: true
 xpack.security.authc.realms.oidc.kibana:
   enabled: true
   order: 0
-  rp.client_id: "kibana-webui" # realm client name
+  rp.client_id: "kibana-webui"
   rp.response_type: code
-  rp.redirect_uri: "https://<kibana-ip>:5601/api/security/oidc/callback"
-  op.issuer: "https://<keycloak-ip>:8443/realms/kibana/"
+  rp.redirect_uri: "https://<kibana.ip>:5601/api/security/oidc/callback"
+  op.issuer: "https://<keycloak-ip>:8443/realms/kibana"
   op.authorization_endpoint: "https://<keycloak-ip>:8443/realms/kibana/protocol/openid-connect/auth"
   op.token_endpoint: "https://<keycloak-ip>:8443/realms/kibana/protocol/openid-connect/token"
   op.jwkset_path: "https://<keycloak-ip>:8443/realms/kibana/protocol/openid-connect/certs"
   #op.userinfo_endpoint: "https://192.168.124.20:8443/realms/kibana/protocol/openid-connect/userinfo"
   rp.post_logout_redirect_uri: "https://<kibana-ip>:5601/security/logged_out"
   claims.principal: name
-  ssl.certificate_authorities: ["/etc/elasticsearch/certs/keycloak/cert.pem"] # normally, when you use HTTPS on keycloak, you should copy CA into elasticsearch env for validation. turn this off if you use HTTP instead of HTTPS (like start-dev or --http-enabled=true)
-  #claims.group:
+  ssl.certificate_authorities: ["/path/to/keycloak/cert.pem"]
+  #claims.groups: "<example-url>/claims/groups" uneeded

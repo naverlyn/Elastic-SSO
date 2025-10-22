@@ -108,18 +108,18 @@ xpack.security.authc.token.enabled: true
 xpack.security.authc.realms.oidc.kibana:
   enabled: true
   order: 0
-  rp.client_id: "clientName" # realm client name
+  rp.client_id: "kibana-webui"
   rp.response_type: code
-  rp.redirect_uri: "https://<kibana-ip>:5601/api/security/oidc/callback"
-  op.issuer: "https://<keycloak-ip>:8443/realms/kibana/"
+  rp.redirect_uri: "https://<kibana.ip>:5601/api/security/oidc/callback"
+  op.issuer: "https://<keycloak-ip>:8443/realms/kibana"
   op.authorization_endpoint: "https://<keycloak-ip>:8443/realms/kibana/protocol/openid-connect/auth"
   op.token_endpoint: "https://<keycloak-ip>:8443/realms/kibana/protocol/openid-connect/token"
   op.jwkset_path: "https://<keycloak-ip>:8443/realms/kibana/protocol/openid-connect/certs"
   #op.userinfo_endpoint: "https://192.168.124.20:8443/realms/kibana/protocol/openid-connect/userinfo"
   rp.post_logout_redirect_uri: "https://<kibana-ip>:5601/security/logged_out"
   claims.principal: name
-  ssl.certificate_authorities: ["/etc/elasticsearch/certs/keycloak/cert.pem"] # normally, when you use HTTPS on keycloak, you should copy CA into elasticsearch env for validation. turn this off if you use HTTP instead of HTTPS (like start-dev or --http-enabled=true)
-  #claims.group:
+  ssl.certificate_authorities: ["/path/to/keycloak/cert.pem"]
+  #claims.groups: "<example-url>/claims/groups" uneeded
 ```
 Save it, and then restart elasticsearch. If you add correctly, should be running just fine when accessing or curl your elasticsearch.
 Reference: [Securing your application | Keycloak](https://www.keycloak.org/securing-apps/oidc-layers)
@@ -146,5 +146,35 @@ Restart kibana to see a new login button.
 
 # Obstacles
 ```
-- Keycloak remains unauthenticated while role mapping on elasticsearch are set
+- Keycloak remains unauthenticated while role mapping on elasticsearch are set (fixed)
 ```
+
+# Fix
+
+## Keycloak
+Check if fine grain openID are set the id tokenize authorization to RS256 on Client > Advanced
+![OpenID fine grain configuration](https://i.imgur.com/Fwh6a7u.png)
+
+
+
+## Kibana
+double check the Roles on Stack Management > Role Mappings and set mapping to realm.name = (yourRealmName) or something. For Example, i'm using realm.name
+![Role Mapping](https://i.imgur.com/qKK27CV.png)
+Restart Elasticsearch and Kibana service
+
+Expected output log from Elasticsearch when logging in:
+```
+[2025-10-22T14:09:46,272][TRACE][o.e.x.s.a.o.OpenIdConnectAuthenticator] [node-1] OpenID Connect Provider redirected user to [/api/security/oidc/callback?state=QR0VeZGNviPcpQ8kyQMf_YcwSfbORQTjjqy0Kew5a04&session_state=5b9a3929-0df8-d5ad-2206-50ceb35cc5bc&iss=https%3A%2F%2Fxeana.keycloak.local%3A8443%2Frealms%2Fkibana&code=6a3fa848-492c-f769-fa14-d6188b0f896a.5b9a3929-0df8-d5ad-2206-50ceb35cc5bc.61fda6f2-e3ce-4643-b81f-24752b084f93]. Expected Nonce is [F7k_ZH2shPmDEHPUOnqoACJ7xtX_mQtre2vJLr3ScT8] and expected State is [QR0VeZGNviPcpQ8kyQMf_YcwSfbORQTjjqy0Kew5a04]
+[2025-10-22T14:09:46,430][DEBUG][o.e.x.s.a.o.OpenIdConnectAuthenticator] [node-1] effective HTTP connection keep-alive: [180000]ms
+[2025-10-22T14:09:46,572][TRACE][o.e.x.s.a.o.OpenIdConnectAuthenticator] [node-1] Successfully exchanged code for ID Token [com.nimbusds.jwt.SignedJWT@7cafcace] and Access Token [ey***ZQ]
+[2025-10-22T14:09:46,595][DEBUG][o.e.x.s.a.o.OpenIdConnectAuthenticator] [node-1] ID Token Header: {"kid":"O5a4VixYxwu4tiY__x57VWAJ0PP_inGdsR6D-46lYpo","typ":"JWT","alg":"RS256"}
+[2025-10-22T14:09:46,661][TRACE][o.e.x.s.a.o.OpenIdConnectAuthenticator] [node-1] Received and validated the Id Token for the user: [{"at_hash":"t4SajuEG1tuvLVcCQCeZDg","sub":"da133719-c243-4781-bed9-ab094f256e01","email_verified":false,"iss":"https://xeana.keycloak.local:8443/realms/kibana","typ":"ID","preferred_username":"halow","given_name":"a","nonce":"F7k_ZH2shPmDEHPUOnqoACJ7xtX_mQtre2vJLr3ScT8","sid":"5b9a3929-0df8-d5ad-2206-50ceb35cc5bc","aud":"kibana-webui","acr":"1","azp":"kibana-webui","auth_time":1761116985,"name":"a as","exp":1761117106,"iat":1761116986,"family_name":"as","jti":"b299dce9-7efa-6c70-38d9-9a0fc438b776","email":"a@a.com"}]
+[2025-10-22T14:09:46,663][DEBUG][o.e.x.s.a.o.OpenIdConnectAuthenticator] [node-1] OP returned an access token but the UserInfo endpoint is not configured.
+```
+Kibana
+```
+Oct 22 14:09:46 xeana.Kibana.local kibana[2332]: [2025-10-22T14:09:46.120+07:00][INFO ][plugins.security.authentication] Performing login attempt with "oidc" provider.
+Oct 22 14:09:48 xeana.Kibana.local kibana[2332]: [2025-10-22T14:09:48.570+07:00][INFO ][plugins.security.authentication] Login attempt with "oidc" provider succeeded (requires redirect: true).
+```
+
+will update periodically
